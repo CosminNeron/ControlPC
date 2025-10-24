@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de PC</title>
+
+  <!-- Tailwind y FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+  <!-- Tus estilos -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+  
+  <!-- Botón Tema -->
+  <div class="absolute top-4 right-4">
+    <button id="toggle-theme" class="btn-theme" title="Cambiar tema">🌙</button>
+  </div>
+
+  <!-- Pantalla Login -->
+  <div id="login-screen" class="w-full max-w-md">
+      <h1 class="text-2xl sm:text-3xl font-bold text-center mb-6">
+        Bienvenido a <span id="hostname" class="text-blue-400">Cargando...</span>
+      </h1>
+      <p id="network-info" class="text-center text-sm text-gray-400 mb-6">
+        Cargando red e IP...
+      </p>
+      <div class="space-y-4">
+          <input type="text" id="username" placeholder="Usuario" class="w-full p-3 rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="password-container">
+              <input type="password" id="password" placeholder="Contraseña" class="w-full p-3 rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <i id="password-toggle" class="fas fa-eye password-toggle" onclick="togglePassword()"></i>
+          </div>
+          <button onclick="login()" class="w-full p-3 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-semibold transition-colors">Acceder</button>
+      </div>
+  </div>
+
+  <!-- Panel de Control -->
+  <div id="control-panel" class="w-full max-w-md hidden">
+      <h1 class="text-2xl sm:text-3xl font-bold text-center mb-6">Controlar PC: <span id="hostname-control" class="text-blue-400"></span></h1>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+          <button id="shutdown-btn" onclick="sendCommand('shutdown')" class="p-3 bg-red-600 hover:bg-red-700 rounded-lg text-white font-semibold transition-colors">Apagar</button>
+          <button id="restart-btn" onclick="sendCommand('restart')" class="p-3 bg-teal-600 hover:bg-teal-700 rounded-lg text-white font-semibold transition-colors">Reiniciar</button>
+          <button id="screenshot-btn" onclick="takeScreenshot()" class="p-3 bg-purple-600 hover:bg-purple-700 rounded-lg text-white font-semibold transition-colors sm:col-span-2">Tomar Captura</button>
+          <button id="stream-btn" onclick="toggleStream()" class="p-3 bg-green-600 hover:bg-green-700 rounded-lg text-white font-semibold transition-colors sm:col-span-2">Iniciar Streaming</button>
+          <button id="process-btn" onclick="showProcessPanel()" class="p-3 bg-indigo-600 hover:bg-indigo-700 rounded-lg text-white font-semibold transition-colors sm:col-span-2">Monitor de Procesos</button>
+          <button id="users-btn" onclick="showUserPanel()" 
+            class="p-3 bg-yellow-600 hover:bg-yellow-700 rounded-lg text-white font-semibold transition-colors sm:col-span-2 hidden">
+            Gestión de Usuarios
+          </button>
+      </div>
+
+      <div class="mb-6">
+          <div class="flex flex-col sm:flex-row gap-2">
+              <input type="number" id="shutdown-hours" placeholder="Horas" min="0" class="w-full sm:w-1/3 p-3 rounded-lg border focus:ring-2 focus:ring-blue-500">
+              <input type="number" id="shutdown-minutes" placeholder="Minutos" min="0" max="59" class="w-full sm:w-1/3 p-3 rounded-lg border focus:ring-2 focus:ring-blue-500">
+              <button id="schedule-btn" onclick="scheduleShutdown()" class="p-3 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-semibold transition-colors">Programar Apagado</button>
+              <button id="cancel-btn" onclick="cancelShutdown()" class="p-3 bg-orange-600 hover:bg-orange-700 rounded-lg text-white font-semibold transition-colors">Cancelar Apagado</button>
+          </div>
+      </div>
+
+      <div id="system-status" class="p-4 rounded-lg w-full">
+          <h2 class="text-lg font-semibold mb-2">Estado del Sistema</h2>
+          <p>CPU: <span id="cpu-usage" class="text-blue-400">0%</span></p>
+          <p>Memoria: <span id="memory-usage" class="text-blue-400">0 / 0 GB</span></p>
+          <p>Disco: <span id="disk-usage" class="text-blue-400">0 / 0 GB</span></p>
+      </div>
+      <img id="screenshot" class="mt-6 hidden" />
+      <img id="stream" class="mt-6 hidden" />
+  </div>
+
+  <!-- Panel de Gestión de Usuarios -->
+  <div id="user-panel" class="w-full max-w-md hidden">
+      <h1 class="text-2xl sm:text-3xl font-bold text-center mb-6">Gestión de Usuarios</h1>
+      <div class="mb-4">
+          <input type="text" id="new-username" placeholder="Nuevo usuario" class="w-full p-2 mb-2 rounded-lg border focus:ring-2 focus:ring-blue-500">
+          <input type="password" id="new-password" placeholder="Contraseña" class="w-full p-2 mb-2 rounded-lg border focus:ring-2 focus:ring-blue-500">
+          <button onclick="addUser()" class="w-full p-2 bg-green-600 hover:bg-green-700 rounded-lg text-white font-semibold">Añadir Usuario</button>
+      </div>
+      <h2 class="text-lg font-semibold mb-2">Usuarios existentes</h2>
+      <ul id="user-list" class="space-y-2"></ul>
+      <button onclick="showControlPanel()" class="w-full p-3 mt-4 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-semibold">Volver al Panel de Control</button>
+  </div>
+
+  <!-- Panel Procesos -->
+  <div id="process-panel" class="w-full max-w-md hidden">
+      <h1 class="text-2xl sm:text-3xl font-bold text-center mb-6">Monitor de Procesos: <span id="hostname-process" class="text-blue-400"></span></h1>
+      <div class="mb-2">
+          <input type="text" id="search-process" placeholder="Buscar proceso..." class="w-full p-2 rounded-lg border focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div id="usage-summary" class="p-4 rounded-lg">
+          <p>CPU: <span id="cpu-total" class="text-blue-400">0%</span></p>
+          <p>Memoria: <span id="memory-used" class="text-blue-400">0</span> / <span id="memory-total" class="text-blue-400">0</span> MB</p>
+          <p>Disco: <span id="disk-used" class="text-blue-400">0</span> / <span id="disk-total" class="text-blue-400">0</span> GB</p>
+      </div>
+      <div id="process-table" class="mt-4">
+          <table class="w-full text-sm">
+              <thead>
+                  <tr>
+                      <th>Nombre</th>
+                      <th>PID</th>
+                      <th>CPU (%)</th>
+                      <th>Memoria (MB)</th>
+                      <th>Acción</th>
+                  </tr>
+              </thead>
+              <tbody id="app-list"></tbody>
+          </table>
+      </div>
+      <button onclick="showControlPanel()" class="w-full p-3 mt-4 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-semibold">Volver</button>
+  </div>
+
+  <!-- Modal de detalles de proceso -->
+  <div id="details-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div id="details-content" class="bg-gray-800 text-white p-6 rounded-lg shadow-lg w-96">
+        <h3 class="text-lg font-semibold mb-2">Detalles del Proceso</h3>
+        <p><strong>Nombre:</strong> <span id="detail-name"></span></p>
+        <p><strong>PID:</strong> <span id="detail-pid"></span></p>
+        <p><strong>Usuario:</strong> <span id="detail-user"></span></p>
+        <p><strong>Tiempo Activo:</strong> <span id="detail-uptime"></span></p>
+        <button onclick="closeDetails()" class="mt-4 w-full bg-red-600 hover:bg-red-700 p-2 rounded">
+          Cerrar
+        </button>
+    </div>
+  </div>
+
+  <div id="notification" class="p-3 rounded-lg shadow-lg"></div>
+
+
+  <div id="notification" class="p-3 rounded-lg shadow-lg"></div>
+
+  <!-- Tu JS -->
+  <script src="/static/main.js"></script>
+</body>
+</html>
